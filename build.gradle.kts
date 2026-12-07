@@ -8,7 +8,7 @@ plugins {
 
 allprojects {
     group = "com.localaze"
-    version = "0.4.0-SNAPSHOT"
+    version = "0.4.0"
 }
 
 // Where the release publishes every artifact before upload, the Maven plugin included.

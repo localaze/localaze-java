@@ -8,7 +8,7 @@ plugins {
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
     // Generates com.example.localaze.Localaze from src/main/localaze on every build, offline.
-    id("com.localaze") version "0.4.0-SNAPSHOT"
+    id("com.localaze") version "0.4.0"
 }
 
 group = "com.example"
@@ -27,7 +27,7 @@ kotlin {
 }
 
 dependencies {
-    implementation("com.localaze:localaze-spring-boot-starter:0.4.0-SNAPSHOT")
+    implementation("com.localaze:localaze-spring-boot-starter:0.4.0")
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")

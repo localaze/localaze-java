@@ -18,7 +18,7 @@
 
     <properties>
         <java.version>17</java.version>
-        <localaze.version>0.4.0-SNAPSHOT</localaze.version>
+        <localaze.version>0.4.0</localaze.version>
     </properties>
 
     <dependencies>
