@@ -58,10 +58,11 @@ localaze-java/
 │       ├── boot4/java/…                            the health indicator, whose package Boot 4 moved
 │       ├── test/java/com/example/app/              a sample service; run on Boot 3 (test) and Boot 4 (testBoot4)
 │       └── testBoot3/, testBoot4/                  the @WebMvcTest slice, whose annotation Boot 4 moved
-└── examples/                  (LZ-118) builds of their own, against the SDK in build/m2
-    ├── maven-service/         Java, Spring Boot 3, Maven
-    ├── gradle-service/        Kotlin, Spring Boot 4, Gradle Kotlin DSL
-    └── run-against-stub.sh    pull, build, serve and update both against the contract's stub server
+├── examples/                  (LZ-118) builds of their own, against the SDK in build/m2
+│   ├── maven-service/         Java, Spring Boot 3, Maven
+│   ├── gradle-service/        Kotlin, Spring Boot 4, Gradle Kotlin DSL
+│   └── run-against-stub.sh    pull, build, serve and update both against the contract's stub server
+└── scripts/recording/record.py   the README's recording, from a real session with maven-service
 ```
 
 ## The generator
@@ -96,6 +97,12 @@ One jar for Boot 3 and Boot 4. Everything is compiled against the newest Boot 3 
 ## The examples
 
 Each is a service a team could copy: its own build, wrapper and saved release, resolving the SDK from `build/m2` where a real service resolves it from Central (two repository entries, marked, are the only difference). They are not part of `./gradlew build`; `examples/run-against-stub.sh` builds and runs them against the stub server, and `scripts/verify-sdk.sh` runs that script. Maven caches snapshots from a file repository for a day, so every Maven call against `build/m2` passes `-U`.
+
+## The README and its recording
+
+Every Java, Kotlin and YAML block in `README.md` is a `#region` of a compiled source: the two examples, or `spring-boot-starter/src/test/java/com/example/app/ReadmeSnippets.java`, which `ReadmeSnippetsTest` runs. `contract/scripts/check-snippets.py` fails when a block and its region differ, and `scripts/verify-sdk.sh` runs it. Change the source, then copy the region.
+
+The recording, `java-service.gif`, is in the contract's `assets/` with the other SDKs' recordings. `scripts/recording/record.py` makes it: it runs the session it draws against the stub server, so every line in it is real output. Run it again when the examples, the plugin's output or the endpoints it shows change, and replace the file in the contract.
 
 ## Building
 

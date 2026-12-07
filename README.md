@@ -12,7 +12,7 @@ Typed translations for Java and Kotlin backend services. They are generated from
 ![Maven and Gradle](https://img.shields.io/badge/build-maven%20%7C%20gradle-555)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/localaze/localaze-contract/main/assets/java-service.gif" alt="A Spring Boot service built with Localaze. The Maven build refuses a release with a missing Russian translation, then succeeds once it is there. The running service answers in Russian for Accept-Language ru-RU, and in Azerbaijani for a user whose stored language is AZ. A wording fix is released, and the same request returns the new text with no redeploy" width="880">
+  <img src="https://raw.githubusercontent.com/localaze/localaze-contract/main/assets/java-service.gif" alt="A Spring Boot service built with Localaze. The Maven build refuses a saved release that lacks a Russian translation, then succeeds after pulling the complete one. The running service answers in Russian for Accept-Language ru-RU, and in Azerbaijani for a user whose stored language is AZ. A wording fix is released, and the same request returns the new text with no redeploy" width="880">
 </p>
 
 <p align="center"><a href="https://localaze.com"><b>localaze.com</b></a> · <a href="https://localaze.com/guide">Guide</a> · <a href="https://localaze.com/docs/api">REST API</a> · <a href="https://github.com/localaze">All SDKs</a></p>
@@ -107,7 +107,7 @@ Then add your integration key, from the project's settings in Localaze, to `appl
 <!-- snippet: examples/maven-service/src/main/resources/application.yml#config -->
 ```yaml
 localaze:
-  # From the project's settings in Localaze. Without one the service serves the text it was built with.
+  # From the project's settings in Localaze. Without it, refresh is off.
   api-key: ${LOCALAZE_KEY:}
   base-url: ${LOCALAZE_BASE_URL:https://localaze.com}
   refresh-interval: ${LOCALAZE_REFRESH_INTERVAL:60s}

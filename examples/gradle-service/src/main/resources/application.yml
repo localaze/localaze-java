@@ -3,7 +3,7 @@ spring:
     name: gradle-service
 
 localaze:
-  # From the project's settings in Localaze. Without one the service serves the text it was built with.
+  # From the project's settings in Localaze. Without it, refresh is off.
   api-key: ${LOCALAZE_KEY:}
   base-url: ${LOCALAZE_BASE_URL:https://localaze.com}
   refresh-interval: ${LOCALAZE_REFRESH_INTERVAL:60s}
