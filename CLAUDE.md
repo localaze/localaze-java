@@ -37,7 +37,7 @@ localaze-java/
 ├── CLAUDE.md
 ├── build.gradle.kts           every module: --release 17, -Xlint:all -Werror, doclint
 ├── settings.gradle.kts
-├── contract -> ../../../frontend/sdks/contract    a submodule once this has its own repository
+├── contract/                  localaze-contract, a submodule: the specification, fixtures and stub server
 ├── core/                      com.localaze:localaze-java, the runtime (LZ-113)
 │   └── src/
 │       ├── main/java/dev/sharpy/localaze/server/
@@ -96,21 +96,31 @@ One jar for Boot 3 and Boot 4. Everything is compiled against the newest Boot 3 
 
 ## The examples
 
-Each is a service a team could copy: its own build, wrapper and saved release, resolving the SDK from `build/m2` where a real service resolves it from Central (two repository entries, marked, are the only difference). They are not part of `./gradlew build`; `examples/run-against-stub.sh` builds and runs them against the stub server, and `scripts/verify-sdk.sh` runs that script. Maven caches snapshots from a file repository for a day, so every Maven call against `build/m2` passes `-U`.
+Each is a service a team could copy: its own build, wrapper and saved release, resolving the SDK from `build/m2` where a real service resolves it from Central (two repository entries, marked, are the only difference). They are not part of `./gradlew build`; `examples/run-against-stub.sh` builds and runs them against the stub server, and CI runs that script. Maven caches snapshots from a file repository for a day, so every Maven call against `build/m2` passes `-U`.
 
 ## The README and its recording
 
-Every Java, Kotlin and YAML block in `README.md` is a `#region` of a compiled source: the two examples, or `spring-boot-starter/src/test/java/com/example/app/ReadmeSnippets.java`, which `ReadmeSnippetsTest` runs. `contract/scripts/check-snippets.py` fails when a block and its region differ, and `scripts/verify-sdk.sh` runs it. Change the source, then copy the region.
+Every Java, Kotlin and YAML block in `README.md` is a `#region` of a compiled source: the two examples, or `spring-boot-starter/src/test/java/com/example/app/ReadmeSnippets.java`, which `ReadmeSnippetsTest` runs. `contract/scripts/check-snippets.py` fails when a block and its region differ, and CI runs it. Change the source, then copy the region.
 
 The recording, `java-service.gif`, is in the contract's `assets/` with the other SDKs' recordings. `scripts/recording/record.py` makes it: it runs the session it draws against the stub server, so every line in it is real output. Run it again when the examples, the plugin's output or the endpoints it shows change, and replace the file in the contract.
 
 ## Building
 
 ```
+git clone --recurse-submodules https://github.com/localaze/localaze-java.git
 ./gradlew build
 ```
 
 That builds and tests every artifact, the Maven plugin included (it needs network access the first time, for the Maven wrapper and the invoker's plugins). Gradle 8.14 runs on JDK 17 to 24 (verified on 21). Tests read the fixtures through `contract/`. `ConformanceCoverageTest` fails when a runtime case in `contract/conformance.json` has no test claiming it, or a test claims a case the contract does not have. Cases marked `"applies": "device"` are not this runtime's; cases in the `generator` group are the generator's.
+
+## Releasing
+
+One version for every Localaze SDK, released together by the platform's release command (`contract/RELEASING.md`), which sets the version in `build.gradle.kts`, `maven-plugin/pom.xml` and the examples, then tags. A tag runs `release.yml`:
+
+1. **Maven Central**, from the `maven-central` environment: build and test, stage every artifact signed (`publishAllPublicationsToStagingRepository stageMavenPlugin`), then `scripts/central-upload.sh` checks the folder and uploads all six artifacts as one deployment.
+2. **Gradle Plugin Portal**, from `gradle-plugin-portal`, after Central so the plugin's dependencies resolve: `publishPlugins`.
+
+CI's `release-rehearsal` job runs step 1 short of the upload, signed with a key made for the run, so a POM, javadoc or signing problem fails on the pull request. The Portal cannot be rehearsed: it takes no snapshot and validates only with a publishing key. `DRY_RUN=1 scripts/central-upload.sh` checks a staged folder locally.
 
 ## Never do
 
