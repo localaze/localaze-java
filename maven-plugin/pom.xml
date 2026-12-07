@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The Localaze Maven plugin: pull a release into the project, generate from it
+  on every build, and check whether it is outdated. The work is the generator's
+  BuildActions, shared with the Gradle plugin, so both behave alike.
+
+  A Maven build of its own, because a Maven plugin's descriptor and its
+  invoker tests are Maven's. It resolves the runtime and the generator from
+  ../build/m2, where the Gradle build publishes them first:
+
+      ../gradlew publishAllPublicationsToBuildRepository && ./mvnw verify
+
+  ../gradlew build runs both.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.localaze</groupId>
+  <artifactId>localaze-maven-plugin</artifactId>
+  <!-- The same version as the Gradle build, whose mavenPlugin task refuses to run when they differ. -->
+  <version>0.4.0-SNAPSHOT</version>
+  <packaging>maven-plugin</packaging>
+
+  <name>localaze-maven-plugin</name>
+  <description>The Localaze Maven plugin: typed Java translations generated from a saved release on every build.</description>
+  <url>https://github.com/localaze/localaze-java</url>
+  <licenses>
+    <license>
+      <name>MIT</name>
+      <url>https://opensource.org/license/mit</url>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <name>Sharabiddin Ahmayev</name>
+      <organizationUrl>https://localaze.com</organizationUrl>
+    </developer>
+  </developers>
+  <scm>
+    <url>https://github.com/localaze/localaze-java</url>
+    <connection>scm:git:https://github.com/localaze/localaze-java.git</connection>
+  </scm>
+
+  <prerequisites>
+    <maven>3.6.3</maven>
+  </prerequisites>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>17</maven.compiler.release>
+    <!-- The API the plugin is compiled against; Maven 3.6.3 and later run it. -->
+    <maven.api.version>3.9.16</maven.api.version>
+    <plugin.tools.version>3.16.0</plugin.tools.version>
+    <localaze.repository>${project.basedir}/../build/m2</localaze.repository>
+    <localaze.contract>${project.basedir}/../contract</localaze.contract>
+  </properties>
+
+  <repositories>
+    <repository>
+      <id>localaze-build</id>
+      <url>file://${localaze.repository}</url>
+      <releases><enabled>true</enabled></releases>
+      <snapshots><enabled>true</enabled></snapshots>
+    </repository>
+  </repositories>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.localaze</groupId>
+      <artifactId>localaze-java-generator</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.maven</groupId>
+      <artifactId>maven-plugin-api</artifactId>
+      <version>${maven.api.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.maven</groupId>
+      <artifactId>maven-core</artifactId>
+      <version>${maven.api.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.maven.plugin-tools</groupId>
+      <artifactId>maven-plugin-annotations</artifactId>
+      <version>${plugin.tools.version}</version>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin><artifactId>maven-clean-plugin</artifactId><version>3.5.0</version></plugin>
+        <plugin><artifactId>maven-resources-plugin</artifactId><version>3.5.0</version></plugin>
+        <plugin><artifactId>maven-compiler-plugin</artifactId><version>3.16.0</version></plugin>
+        <plugin><artifactId>maven-surefire-plugin</artifactId><version>3.6.1</version></plugin>
+        <plugin><artifactId>maven-jar-plugin</artifactId><version>3.5.1</version></plugin>
+        <plugin><artifactId>maven-install-plugin</artifactId><version>3.2.0</version></plugin>
+        <plugin><artifactId>maven-deploy-plugin</artifactId><version>3.2.0</version></plugin>
+        <plugin><artifactId>maven-site-plugin</artifactId><version>3.22.0</version></plugin>
+      </plugins>
+    </pluginManagement>
+    <plugins>
+      <plugin>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <compilerArgs>
+            <arg>-Xlint:all</arg>
+            <arg>-Werror</arg>
+          </compilerArgs>
+        </configuration>
+      </plugin>
+      <plugin>
+        <artifactId>maven-plugin-plugin</artifactId>
+        <version>${plugin.tools.version}</version>
+        <configuration>
+          <goalPrefix>localaze</goalPrefix>
+        </configuration>
+      </plugin>
+      <plugin>
+        <!-- Each sample project in src/it gets the contract's fixture release copied in, not a copy checked in. -->
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>fixture-release</id>
+            <phase>pre-integration-test</phase>
+            <goals><goal>copy-resources</goal></goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/fixture-release</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>${localaze.contract}/fixtures</directory>
+                  <includes>
+                    <include>manifest.json</include>
+                    <include>catalogs/*.json</include>
+                  </includes>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <artifactId>maven-invoker-plugin</artifactId>
+        <version>3.10.1</version>
+        <configuration>
+          <cloneProjectsTo>${project.build.directory}/it</cloneProjectsTo>
+          <localRepositoryPath>${project.build.directory}/local-repo</localRepositoryPath>
+          <settingsFile>src/it/settings.xml</settingsFile>
+          <preBuildHookScript>prebuild</preBuildHookScript>
+          <postBuildHookScript>verify</postBuildHookScript>
+          <showErrors>true</showErrors>
+          <streamLogsOnFailures>true</streamLogsOnFailures>
+          <scriptVariables>
+            <fixtureRelease>${project.build.directory}/fixture-release</fixtureRelease>
+          </scriptVariables>
+          <goals>
+            <goal>package</goal>
+          </goals>
+        </configuration>
+        <executions>
+          <execution>
+            <id>integration-test</id>
+            <goals>
+              <goal>install</goal>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

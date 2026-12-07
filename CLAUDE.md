@@ -42,14 +42,19 @@ localaze-java/
 │   └── src/
 │       ├── main/java/dev/sharpy/localaze/server/
 │       └── test/java/dev/sharpy/localaze/server/    one test per conformance case, named by @Conformance
-└── generator/                 com.localaze:localaze-java-generator (LZ-114)
-    └── src/
-        ├── main/java/dev/sharpy/localaze/generator/  Plan (every check), JavaEmitter, Generator (the library the plugins call), Main
-        ├── main/java/dev/sharpy/localaze/server/     GeneratorSupport only: see below
-        └── test/java/dev/sharpy/localaze/golden/     the golden file, compiled and rendered against core
+├── generator/                 com.localaze:localaze-java-generator (LZ-114)
+│   └── src/
+│       ├── main/java/dev/sharpy/localaze/generator/  Plan (every check), JavaEmitter, Generator, Main,
+│       │                                             BuildActions + Changes (what both plugins run)
+│       ├── main/java/dev/sharpy/localaze/server/     GeneratorSupport only: see below
+│       └── test/java/dev/sharpy/localaze/golden/     the golden file, compiled and rendered against core
+├── gradle-plugin/             com.localaze:localaze-gradle-plugin, plugin id com.localaze (LZ-115); TestKit tests
+└── maven-plugin/              com.localaze:localaze-maven-plugin (LZ-115): a Maven build of its own, see below
+    ├── pom.xml, mvnw          Maven 3.9.16 through the wrapper
+    └── src/it/                invoker sample projects, each run by a real Maven
 ```
 
-To come: `maven-plugin/` and `gradle-plugin/` (LZ-115), `spring-boot-starter/` (LZ-116, LZ-117), `examples/` (LZ-118).
+To come: `spring-boot-starter/` (LZ-116, LZ-117), `examples/` (LZ-118).
 
 ## The generator
 
@@ -61,6 +66,12 @@ What the generated file must respect, beyond the contract:
 - **A class file's limits.** A string constant holds 65,535 bytes (catalogs are cut into 10,000-character literals joined with `String.join`, because `+` on constants folds back into one); a method holds 64 KB (the key table and signature are built in parts); a class holds 65,535 constant-pool entries (accessors pass `Keys.ALL[n]` instead of a literal key). `LargeProjectTest` compiles 20,000 keys in three languages to prove it.
 - **No member collisions.** Everything that is not an accessor or a reserved member is a nested type, so no key can generate a method that clashes with one.
 
+## The build plugins
+
+Both plugins are thin: each reads its configuration and calls `BuildActions` (`pull`, `generate`, `outdated`), which is tested once below both. A behaviour belongs in `BuildActions`, never in one plugin, so the two cannot drift. Configuration names are the same in both: `packageName`, `releaseDirectory`, `version`, `baseUrl`, `key`, `allowGaps`, `failIfOutdated`.
+
+The Maven plugin is built by Maven, because its descriptor and its invoker tests are Maven's. It resolves the runtime and the generator from `build/m2`, where every Gradle module publishes first, and the root build's `mavenPlugin` task runs `./mvnw verify` as part of `check`. Its POM's version must equal the Gradle build's; the task refuses to run when they differ.
+
 The golden file is `generator/src/test/java/dev/sharpy/localaze/golden/Localaze.java`. `UPDATE_GOLDEN=1 ./gradlew :generator:test` rewrites it; review the diff like any other change.
 
 ## Building
@@ -69,7 +80,7 @@ The golden file is `generator/src/test/java/dev/sharpy/localaze/golden/Localaze.
 ./gradlew build
 ```
 
-Gradle 8.14 runs on JDK 17 to 24 (verified on 21). Tests read the fixtures through `contract/`. `ConformanceCoverageTest` fails when a runtime case in `contract/conformance.json` has no test claiming it, or a test claims a case the contract does not have. Cases marked `"applies": "device"` are not this runtime's; cases in the `generator` group are the generator's.
+That builds and tests every artifact, the Maven plugin included (it needs network access the first time, for the Maven wrapper and the invoker's plugins). Gradle 8.14 runs on JDK 17 to 24 (verified on 21). Tests read the fixtures through `contract/`. `ConformanceCoverageTest` fails when a runtime case in `contract/conformance.json` has no test claiming it, or a test claims a case the contract does not have. Cases marked `"applies": "device"` are not this runtime's; cases in the `generator` group are the generator's.
 
 ## Never do
 
