@@ -2,6 +2,7 @@ package dev.sharpy.localaze.spring;
 
 import dev.sharpy.localaze.server.LocalazeConfig;
 import dev.sharpy.localaze.server.LocalazeDiagnostic;
+import dev.sharpy.localaze.server.LocalazeFetchStatus;
 import dev.sharpy.localaze.server.LocalazeGenerated;
 import dev.sharpy.localaze.server.LocalazeLocaleContext;
 import dev.sharpy.localaze.server.LocalazeRuntime;
@@ -9,6 +10,7 @@ import dev.sharpy.localaze.server.LocalazeUpdatePolicy;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.function.Consumer;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -77,9 +79,30 @@ public class LocalazeAutoConfiguration {
         LocalazeConfig.Builder config = configure(properties, diagnostic);
         localeContext.ifAvailable(config::localeContext);
         List<RefreshListener> told = listeners.orderedStream().toList();
-        if (!told.isEmpty()) config.onRefresh(status -> told.forEach(listener -> listener.accept(status)));
+        Consumer<LocalazeFetchStatus> counted = told.isEmpty() ? null
+                : status -> told.forEach(listener -> listener.accept(status));
+        config.onRefresh(counted);
         customizers.orderedStream().forEach(customizer -> customizer.customize(config));
+        // A customizer's listeners are called besides the starter's, never instead of them:
+        // replacing these would silently stop the localaze logger and the refresh metric.
+        LocalazeConfig customized = config.build();
+        if (customized.onDiagnostic() != diagnostic) config.onDiagnostic(both(diagnostic, customized.onDiagnostic()));
+        if (customized.onRefresh() != counted) config.onRefresh(both(counted, customized.onRefresh()));
         return LocalazeRuntime.create(localazeGenerated.release(), config.build());
+    }
+
+    private static LocalazeDiagnostic both(LocalazeDiagnostic first, LocalazeDiagnostic second) {
+        if (second == null) return first;
+        return (message, error) -> {
+            first.report(message, error);
+            second.report(message, error);
+        };
+    }
+
+    private static Consumer<LocalazeFetchStatus> both(Consumer<LocalazeFetchStatus> first,
+            Consumer<LocalazeFetchStatus> second) {
+        if (first == null || second == null) return first == null ? second : first;
+        return first.andThen(second);
     }
 
     static LocalazeConfig.Builder configure(LocalazeProperties properties, LocalazeDiagnostic diagnostic) {
