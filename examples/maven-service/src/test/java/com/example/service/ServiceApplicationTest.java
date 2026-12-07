@@ -27,6 +27,7 @@ class ServiceApplicationTest {
                 .andExpect(content().string("Добро пожаловать, Guest\nУ вас 0 сообщений\nВыход"));
     }
 
+    // #region test
     @Test
     void aStoredLanguageComesBeforeAcceptLanguage() throws Exception {
         mvc.perform(get("/api/v1/home").header("X-User", "ayan").header("Accept-Language", "ru-RU"))
@@ -34,6 +35,7 @@ class ServiceApplicationTest {
         mvc.perform(get("/api/v1/home").header("X-User", "ivan"))
                 .andExpect(content().string("Добро пожаловать, Ivan\nУ вас 21 сообщение\nВыход"));
     }
+    // #endregion test
 
     @Test
     void theJobNamesEachUsersLanguage() {

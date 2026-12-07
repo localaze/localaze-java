@@ -2,6 +2,7 @@ spring:
   application:
     name: maven-service
 
+# #region config
 localaze:
   # From the project's settings in Localaze. Without one the service serves the text it was built with.
   api-key: ${LOCALAZE_KEY:}
@@ -11,6 +12,7 @@ localaze:
   aliases:
     RUS: ru
     AZE: az
+# #endregion config
 
 management:
   endpoints.web.exposure.include: health,info,metrics
