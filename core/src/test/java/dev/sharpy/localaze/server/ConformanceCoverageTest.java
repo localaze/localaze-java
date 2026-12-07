@@ -19,7 +19,7 @@ class ConformanceCoverageTest {
 
     static final List<Class<?>> SUITES = List.of(RenderingTest.class, PolicyTest.class, SignatureTest.class,
             FetchTest.class, ResolutionTest.class, FailureTest.class, ConfigTest.class, LocaleTest.class,
-            ServerTest.class, RollbackTest.class, PurityTest.class);
+            ServerTest.class, RollbackTest.class, PurityTest.class, BindingTest.class);
 
     @Test
     void everyRuntimeCaseHasATest() {

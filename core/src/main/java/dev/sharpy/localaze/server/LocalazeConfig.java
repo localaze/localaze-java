@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -37,6 +38,7 @@ public final class LocalazeConfig {
     private final Map<String, String> aliases;
     private final String defaultLocale;
     private final LocalazeLocaleContext localeContext;
+    private final Consumer<LocalazeFetchStatus> onRefresh;
 
     private LocalazeConfig(Builder b) {
         this.apiKey = b.apiKey == null ? "" : b.apiKey;
@@ -56,6 +58,7 @@ public final class LocalazeConfig {
         this.aliases = Map.copyOf(b.aliases);
         this.defaultLocale = b.defaultLocale;
         this.localeContext = b.localeContext;
+        this.onRefresh = b.onRefresh;
     }
 
     /**
@@ -92,6 +95,7 @@ public final class LocalazeConfig {
         private final Map<String, String> aliases = new LinkedHashMap<>();
         private String defaultLocale;
         private LocalazeLocaleContext localeContext;
+        private Consumer<LocalazeFetchStatus> onRefresh;
 
         private Builder(String apiKey) {
             this.apiKey = apiKey;
@@ -206,6 +210,16 @@ public final class LocalazeConfig {
             return this;
         }
 
+        /**
+         * @param onRefresh told the outcome of every check for updates, for metrics. It runs on the
+         *     refresh thread and must be quick; one that throws is caught and reported
+         * @return this
+         */
+        public Builder onRefresh(Consumer<LocalazeFetchStatus> onRefresh) {
+            this.onRefresh = onRefresh;
+            return this;
+        }
+
         /** @return the configuration */
         public LocalazeConfig build() {
             return new LocalazeConfig(this);
@@ -245,6 +259,11 @@ public final class LocalazeConfig {
     /** @return the diagnostic callback, or null */
     public LocalazeDiagnostic onDiagnostic() {
         return onDiagnostic;
+    }
+
+    /** @return the refresh listener, or null */
+    public Consumer<LocalazeFetchStatus> onRefresh() {
+        return onRefresh;
     }
 
     /** @return the configured transport, or null for the default */

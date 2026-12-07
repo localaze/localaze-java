@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
@@ -44,6 +45,7 @@ public final class LocalazeRuntime implements AutoCloseable {
 
     private volatile String latestSeen;
     private volatile LocalazeFetchStatus lastRefresh = LocalazeFetchStatus.IDLE;
+    private final AtomicBoolean renderedOutsideRequest = new AtomicBoolean();
     private volatile boolean refreshing;
     private volatile boolean closed;
     private int failures;
@@ -214,6 +216,13 @@ public final class LocalazeRuntime implements AutoCloseable {
 
     private LocalazeFetchStatus recorded(LocalazeFetchStatus status) {
         lastRefresh = status;
+        if (config.onRefresh() != null) {
+            try {
+                config.onRefresh().accept(status);
+            } catch (RuntimeException failed) {
+                diagnostics.report("The refresh listener failed", failed.toString());
+            }
+        }
         return status;
     }
 
@@ -285,6 +294,24 @@ public final class LocalazeRuntime implements AutoCloseable {
      */
     public String matchLocale(String preferred) {
         return matchLocale(Collections.singletonList(preferred));
+    }
+
+    /**
+     * The language one value matches, through an alias or by matching, or null
+     * when it matches none. For a framework binding that walks its own sources
+     * in order and stops at the first that matches, so a later source, such as
+     * a database lookup, is never asked needlessly.
+     *
+     * @param candidate one tag or stored value
+     * @return a supported language, or null
+     */
+    public String findLocale(String candidate) {
+        try {
+            return locales.matchOrNull(candidate);
+        } catch (RuntimeException unexpected) {
+            diagnostics.report("Matching a language failed", unexpected.toString());
+            return null;
+        }
     }
 
     /**
@@ -422,6 +449,19 @@ public final class LocalazeRuntime implements AutoCloseable {
         } catch (RuntimeException failed) {
             diagnostics.report("Rendering \"" + key + "\" in " + language + " failed", failed.toString());
             return key;
+        }
+    }
+
+    /**
+     * Text rendered with no request and no language named, under a framework
+     * binding that supplies requests. Said once: a job rendering every user's
+     * email in the default language is a bug worth hearing about.
+     */
+    void renderedOutsideRequest() {
+        if (config.localeContext() != null && renderedOutsideRequest.compareAndSet(false, true)) {
+            diagnostics.report("Text rendered outside a request, in the default language " + defaultLocale()
+                    + ". Outside a request, such as in a scheduled job, name the language with forLocale, "
+                    + "for example forLocale(user.getLanguage()).");
         }
     }
 

@@ -84,6 +84,7 @@ public final class LocalazeMessages {
     private String render(String key, Number selector, Object[] namesAndValues) {
         try {
             LocalazeScope scope = runtime.currentScope();
+            if (language == null && scope == null) runtime.renderedOutsideRequest();
             String chosen = language != null ? language : scope != null ? scope.language() : runtime.defaultLocale();
             LanguageState state = scope != null ? scope.state(chosen) : runtime.state(chosen);
             return runtime.render(state, chosen, key, namesAndValues, selector);
