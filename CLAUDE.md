@@ -38,13 +38,30 @@ localaze-java/
 ├── build.gradle.kts           every module: --release 17, -Xlint:all -Werror, doclint
 ├── settings.gradle.kts
 ├── contract -> ../../../frontend/sdks/contract    a submodule once this has its own repository
-└── core/                      com.localaze:localaze-java, the runtime (LZ-113)
+├── core/                      com.localaze:localaze-java, the runtime (LZ-113)
+│   └── src/
+│       ├── main/java/dev/sharpy/localaze/server/
+│       └── test/java/dev/sharpy/localaze/server/    one test per conformance case, named by @Conformance
+└── generator/                 com.localaze:localaze-java-generator (LZ-114)
     └── src/
-        ├── main/java/dev/sharpy/localaze/server/
-        └── test/java/dev/sharpy/localaze/server/    one test per conformance case, named by @Conformance
+        ├── main/java/dev/sharpy/localaze/generator/  Plan (every check), JavaEmitter, Generator (the library the plugins call), Main
+        ├── main/java/dev/sharpy/localaze/server/     GeneratorSupport only: see below
+        └── test/java/dev/sharpy/localaze/golden/     the golden file, compiled and rendered against core
 ```
 
-To come: `generator/` (LZ-114), `maven-plugin/` and `gradle-plugin/` (LZ-115), `spring-boot-starter/` (LZ-116, LZ-117), `examples/` (LZ-118).
+To come: `maven-plugin/` and `gradle-plugin/` (LZ-115), `spring-boot-starter/` (LZ-116, LZ-117), `examples/` (LZ-118).
+
+## The generator
+
+The generator depends on `core/` and reads JSON and checks base URLs through it, so the two read and refuse alike. `core/` keeps `Json` and `BaseUrl` package-private, so a service cannot come to depend on them; `GeneratorSupport` sits in `core`'s package but ships in the generator's jar, the one class that splits the package. That is safe on a classpath, which is where every build tool loads a plugin. Do not add `module-info` to either jar without replacing it.
+
+What the generated file must respect, beyond the contract:
+
+- **Pure ASCII.** Every other character is a `\uXXXX` escape in a literal and an HTML entity in Javadoc, so the file compiles to the same strings whatever encoding a build reads it in. Java 17 on Windows still defaults to cp1252.
+- **A class file's limits.** A string constant holds 65,535 bytes (catalogs are cut into 10,000-character literals joined with `String.join`, because `+` on constants folds back into one); a method holds 64 KB (the key table and signature are built in parts); a class holds 65,535 constant-pool entries (accessors pass `Keys.ALL[n]` instead of a literal key). `LargeProjectTest` compiles 20,000 keys in three languages to prove it.
+- **No member collisions.** Everything that is not an accessor or a reserved member is a nested type, so no key can generate a method that clashes with one.
+
+The golden file is `generator/src/test/java/dev/sharpy/localaze/golden/Localaze.java`. `UPDATE_GOLDEN=1 ./gradlew :generator:test` rewrites it; review the diff like any other change.
 
 ## Building
 
