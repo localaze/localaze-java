@@ -122,10 +122,25 @@ subprojects {
 // generator from build/m2, so they are published there first, and is deployed
 // there itself. Part of `check`, so `./gradlew build` builds and tests every
 // artifact.
+// Maven copies what it resolves from build/m2 into a local repository, and never
+// looks again for a release version it holds: -U rechecks snapshots only. Between
+// a release and the next, the build's version is a release, so the Maven plugin's
+// build, its invoker tests and the Maven example would keep the runtime and the
+// generator from their first build. Deleting those copies first makes Maven take
+// this build's. They are only ever this build's artifacts at its version.
+val forgetMavenCopies by tasks.registering(Delete::class) {
+    description = "Deletes Maven's local copies of this build's artifacts at its version, so Maven resolves them from build/m2 again."
+    val version = project.version.toString()
+    val artifacts = listOf("localaze-java", "localaze-java-generator", "localaze-spring-boot-starter",
+        "localaze-gradle-plugin", "com.localaze.gradle.plugin", "localaze-maven-plugin")
+    val repositories = listOf(File(System.getProperty("user.home"), ".m2/repository"), file("maven-plugin/target/local-repo"))
+    delete(repositories.flatMap { repository -> artifacts.map { repository.resolve("com/localaze/$it/$version") } })
+}
+
 val mavenPlugin by tasks.registering(Exec::class) {
     group = "verification"
     description = "Builds the Maven plugin and runs its invoker tests against sample projects."
-    dependsOn(":core:publishAllPublicationsToBuildRepository", ":generator:publishAllPublicationsToBuildRepository")
+    dependsOn(":core:publishAllPublicationsToBuildRepository", ":generator:publishAllPublicationsToBuildRepository", forgetMavenCopies)
     val pom = file("maven-plugin/pom.xml")
     val expected = project.version.toString()
     inputs.files(fileTree("maven-plugin/src"), pom)
