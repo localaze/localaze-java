@@ -4,6 +4,10 @@
 
 plugins {
     `java-gradle-plugin`
+    // The Gradle Plugin Portal, where Gradle looks for plugin ids by default. The release
+    // job runs publishPlugins with GRADLE_PUBLISH_KEY and GRADLE_PUBLISH_SECRET; Maven
+    // Central gets the same plugin and its marker from the staging folder.
+    id("com.gradle.plugin-publish") version "1.3.1"
 }
 
 base { archivesName.set("localaze-gradle-plugin") }

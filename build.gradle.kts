@@ -11,9 +11,14 @@ allprojects {
     version = "0.4.0-SNAPSHOT"
 }
 
+// Where the release publishes every artifact before upload, the Maven plugin included.
+val stagingDir: File = System.getenv("LOCALAZE_STAGING_DIR")?.let(::File)
+    ?: layout.buildDirectory.dir("staging-deploy").get().asFile
+
 subprojects {
     apply(plugin = "java-library")
     apply(plugin = "maven-publish")
+    apply(plugin = "signing")
 
     repositories { mavenCentral() }
 
@@ -50,37 +55,64 @@ subprojects {
     }
 
     // Every artifact is published to build/m2 first, the repository the Maven
-    // plugin's build and the plugins' sample-project tests resolve from. Maven
-    // Central comes with the release (LZ-119).
-    extensions.configure<PublishingExtension> {
+    // plugin's build and the plugins' sample-project tests resolve from. The
+    // release publishes them to the staging folder instead, signed, and uploads
+    // that folder to Maven Central as one deployment (scripts/central-upload.sh).
+    val publishing = extensions.getByType<PublishingExtension>()
+    publishing.apply {
         repositories {
             maven {
                 name = "build"
                 url = uri(rootProject.layout.buildDirectory.dir("m2"))
             }
+            maven {
+                name = "staging"
+                url = uri(stagingDir)
+            }
         }
         publications.withType<MavenPublication>().configureEach {
+            val publication = this
             pom {
-                name.set(project.name)
+                name.set(provider { publication.artifactId })
                 description.set(provider { project.description })
                 url.set("https://github.com/localaze/localaze-java")
                 licenses {
                     license {
-                        name.set("MIT")
-                        url.set("https://opensource.org/license/mit")
+                        name.set("MIT License")
+                        url.set("https://opensource.org/licenses/MIT")
+                        distribution.set("repo")
                     }
                 }
                 developers {
                     developer {
+                        id.set("sharabiddin")
                         name.set("Sharabiddin Ahmayev")
-                        organizationUrl.set("https://localaze.com")
+                        url.set("https://github.com/sharabiddin")
                     }
                 }
                 scm {
                     url.set("https://github.com/localaze/localaze-java")
                     connection.set("scm:git:https://github.com/localaze/localaze-java.git")
+                    developerConnection.set("scm:git:https://github.com/localaze/localaze-java.git")
+                }
+                issueManagement {
+                    system.set("GitHub")
+                    url.set("https://github.com/localaze/localaze-java/issues")
                 }
             }
+        }
+    }
+
+    // Signs every publication when a key is in the environment, as in the release
+    // job, and not otherwise. The key is ASCII-armoured and never written to disk.
+    // Not required without one: plugin-publish asks to sign the Gradle plugin's
+    // publications whenever this plugin is applied, and a local publish has no key.
+    val signingKey: String? = System.getenv("LOCALAZE_SIGNING_KEY")
+    extensions.configure<SigningExtension> {
+        isRequired = signingKey != null
+        if (signingKey != null) {
+            useInMemoryPgpKeys(signingKey, System.getenv("LOCALAZE_SIGNING_PASSWORD") ?: "")
+            sign(publishing.publications)
         }
     }
 }
@@ -115,4 +147,18 @@ val mavenPlugin by tasks.registering(Exec::class) {
     }
 }
 tasks.named("check") { dependsOn(mavenPlugin) }
+
+// The release's path for the Maven plugin: deployed into the staging folder beside
+// the Gradle modules, signed when LOCALAZE_SIGNING_KEY is set (maven-plugin/pom.xml's
+// sign profile). The invoker tests already ran in mavenPlugin.
+val stageMavenPlugin by tasks.registering(Exec::class) {
+    group = "publishing"
+    description = "Deploys the Maven plugin, signed, into the staging folder for Maven Central."
+    dependsOn(mavenPlugin)
+    workingDir = file("maven-plugin")
+    environment("JAVA_HOME", System.getProperty("java.home"))
+    val windows = System.getProperty("os.name").startsWith("Windows")
+    commandLine(if (windows) "mvnw.cmd" else "./mvnw", "-B", "-ntp", "-q", "-U", "deploy", "-Dinvoker.skip=true",
+        "-DaltDeploymentRepository=staging::${stagingDir.toURI()}")
+}
 tasks.named<Delete>("clean") { delete("maven-plugin/target") }
