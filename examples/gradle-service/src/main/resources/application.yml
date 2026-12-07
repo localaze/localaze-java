@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: gradle-service
+
+localaze:
+  # From the project's settings in Localaze. Without one the service serves the text it was built with.
+  api-key: ${LOCALAZE_KEY:}
+  base-url: ${LOCALAZE_BASE_URL:https://localaze.com}
+  refresh-interval: ${LOCALAZE_REFRESH_INTERVAL:60s}
+  # How this service stores languages, mapped to the release's.
+  aliases:
+    RUS: ru
+    AZE: az
+
+management:
+  endpoints.web.exposure.include: health,info,metrics
+  endpoint.health.show-details: always
+
+digest:
+  every: PT10M

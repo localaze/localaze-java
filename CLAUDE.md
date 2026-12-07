@@ -52,15 +52,17 @@ localaze-java/
 ├── maven-plugin/              com.localaze:localaze-maven-plugin (LZ-115): a Maven build of its own, see below
 │   ├── pom.xml, mvnw          Maven 3.9.16 through the wrapper
 │   └── src/it/                invoker sample projects, each run by a real Maven
-└── spring-boot-starter/       com.localaze:localaze-spring-boot-starter (LZ-116, LZ-117)
-    └── src/
-        ├── main/java/dev/sharpy/localaze/spring/   everything, compiled against Boot 3
-        ├── boot4/java/…                            the health indicator, whose package Boot 4 moved
-        ├── test/java/com/example/app/              a sample service; run on Boot 3 (test) and Boot 4 (testBoot4)
-        └── testBoot3/, testBoot4/                  the @WebMvcTest slice, whose annotation Boot 4 moved
+├── spring-boot-starter/       com.localaze:localaze-spring-boot-starter (LZ-116, LZ-117)
+│   └── src/
+│       ├── main/java/dev/sharpy/localaze/spring/   everything, compiled against Boot 3
+│       ├── boot4/java/…                            the health indicator, whose package Boot 4 moved
+│       ├── test/java/com/example/app/              a sample service; run on Boot 3 (test) and Boot 4 (testBoot4)
+│       └── testBoot3/, testBoot4/                  the @WebMvcTest slice, whose annotation Boot 4 moved
+└── examples/                  (LZ-118) builds of their own, against the SDK in build/m2
+    ├── maven-service/         Java, Spring Boot 3, Maven
+    ├── gradle-service/        Kotlin, Spring Boot 4, Gradle Kotlin DSL
+    └── run-against-stub.sh    pull, build, serve and update both against the contract's stub server
 ```
-
-To come: `examples/` (LZ-118).
 
 ## The generator
 
@@ -90,6 +92,10 @@ One jar for Boot 3 and Boot 4. Everything is compiled against the newest Boot 3 
 - **The language chain is one object, `RequestLanguage`**, which is both the runtime's `LocalazeLocaleContext` and, through `LocalazeLocaleResolver`, Spring MVC's locale resolver when the service has none. Sources are walked with `findLocale`, which matches or says none, so a later source such as a database lookup is never asked needlessly.
 - **Under Spring's test support refresh is off** (`LocalazeTestSupport`, registered in `spring.factories`), unless the test's own properties set `localaze.refresh`.
 - Endpoint JSON differs in member order between Boot 3 (Jackson 2) and Boot 4 (Jackson 3); tests read it with `Json`, never by position.
+
+## The examples
+
+Each is a service a team could copy: its own build, wrapper and saved release, resolving the SDK from `build/m2` where a real service resolves it from Central (two repository entries, marked, are the only difference). They are not part of `./gradlew build`; `examples/run-against-stub.sh` builds and runs them against the stub server, and `scripts/verify-sdk.sh` runs that script. Maven caches snapshots from a file repository for a day, so every Maven call against `build/m2` passes `-U`.
 
 ## Building
 

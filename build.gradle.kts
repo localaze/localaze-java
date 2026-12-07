@@ -87,8 +87,9 @@ subprojects {
 
 // The Maven plugin is a Maven build of its own (maven-plugin/pom.xml): its
 // descriptor and its invoker tests are Maven's. It resolves the runtime and the
-// generator from build/m2, so they are published there first. Part of `check`,
-// so `./gradlew build` builds and tests every artifact.
+// generator from build/m2, so they are published there first, and is deployed
+// there itself. Part of `check`, so `./gradlew build` builds and tests every
+// artifact.
 val mavenPlugin by tasks.registering(Exec::class) {
     group = "verification"
     description = "Builds the Maven plugin and runs its invoker tests against sample projects."
@@ -98,10 +99,15 @@ val mavenPlugin by tasks.registering(Exec::class) {
     inputs.files(fileTree("maven-plugin/src"), pom)
     inputs.files(project(":core").tasks.named("jar"), project(":generator").tasks.named("jar"))
     outputs.file("maven-plugin/target/localaze-maven-plugin-$expected.jar")
+    // Deployed beside the Gradle modules, so the examples resolve it as a service resolves it from Central.
+    val repository = layout.buildDirectory.dir("m2").get().asFile
+    outputs.dir(repository.resolve("com/localaze/localaze-maven-plugin"))
     workingDir = file("maven-plugin")
     environment("JAVA_HOME", System.getProperty("java.home"))
     val windows = System.getProperty("os.name").startsWith("Windows")
-    commandLine(if (windows) "mvnw.cmd" else "./mvnw", "-B", "-ntp", "-q", "verify")
+    // -U: the runtime and the generator are snapshots, which Maven otherwise rechecks once a day.
+    commandLine(if (windows) "mvnw.cmd" else "./mvnw", "-B", "-ntp", "-q", "-U", "deploy",
+        "-DaltDeploymentRepository=build::${repository.toURI()}")
     doFirst {
         val version = Regex("<artifactId>localaze-maven-plugin</artifactId>(?:\\s|<!--.*?-->)*<version>([^<]+)</version>",
             RegexOption.DOT_MATCHES_ALL).find(pom.readText())?.groupValues?.get(1)
