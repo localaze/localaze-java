@@ -20,7 +20,8 @@ import java.util.TreeMap;
  *   <tr><td>major</td><td>A key removed. A parameter added, removed, renamed or retyped. A message gaining or
  *       losing selection. A language removed.</td></tr>
  *   <tr><td>minor</td><td>A key added. A language added.</td></tr>
- *   <tr><td>patch</td><td>The text of an existing message changed, in any language.</td></tr>
+ *   <tr><td>patch</td><td>The text of an existing message changed, in any language, or a translation of it was
+ *       added or removed. Each is named apart: reworded, translated, untranslated.</td></tr>
  * </table>
  */
 public final class Changes {
@@ -141,15 +142,22 @@ public final class Changes {
             if (was.selects() != is.selects()) {
                 changes.add(new Change(Bump.MAJOR, key + (is.selects() ? " now selects" : " no longer selects")));
             }
+            List<String> translated = new ArrayList<>();
             List<String> reworded = new ArrayList<>();
+            List<String> untranslated = new ArrayList<>();
             for (String language : newLanguages) {
                 if (!oldLanguages.contains(language)) continue;
                 Object oldMessage = message(beforeCatalogs.get(language), key);
                 Object newMessage = message(afterCatalogs.get(language), key);
-                if (!Objects.equals(oldMessage, newMessage)) reworded.add(language);
+                if (Objects.equals(oldMessage, newMessage)) continue;
+                if (oldMessage == null) translated.add(language);
+                else if (newMessage == null) untranslated.add(language);
+                else reworded.add(language);
             }
-            if (!reworded.isEmpty()) {
-                changes.add(new Change(Bump.PATCH, key + " reworded (" + String.join(", ", reworded) + ")"));
+            if (!translated.isEmpty()) changes.add(new Change(Bump.PATCH, key + " translated (" + String.join(", ", translated) + ")"));
+            if (!reworded.isEmpty()) changes.add(new Change(Bump.PATCH, key + " reworded (" + String.join(", ", reworded) + ")"));
+            if (!untranslated.isEmpty()) {
+                changes.add(new Change(Bump.PATCH, key + " untranslated (" + String.join(", ", untranslated) + ")"));
             }
         }
 

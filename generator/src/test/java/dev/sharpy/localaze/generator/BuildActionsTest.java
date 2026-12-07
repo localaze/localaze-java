@@ -22,6 +22,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -106,6 +107,19 @@ class BuildActionsTest {
                 "inbox.unread no longer selects"),
                 classification.changes().stream().map(Changes.Change::description).toList(), "manifest order");
         assertEquals(Changes.Bump.MAJOR, classification.bump());
+    }
+
+    @Test
+    void aTranslationFilledInOrTakenAwayIsNamedSoNotReworded() {
+        Map<String, Object> ru = json(Fixtures.catalogs().get("ru"));
+        object(ru.get("messages")).remove("auth.sign_out");
+        Map<String, String> gap = new HashMap<>(Fixtures.catalogs());
+        gap.put("ru", text(ru));
+
+        Changes.Classification filled = Changes.between(read("manifest.json"), gap, read("manifest.json"), Fixtures.catalogs());
+        assertEquals("1.0.0 -> 1.0.1 patch: auth.sign_out translated (ru)", filled.summary("1.0.0", "1.0.1", 25));
+        Changes.Classification lost = Changes.between(read("manifest.json"), Fixtures.catalogs(), read("manifest.json"), gap);
+        assertEquals("1.0.0 -> 1.0.1 patch: auth.sign_out untranslated (ru)", lost.summary("1.0.0", "1.0.1", 25));
     }
 
     @Test
