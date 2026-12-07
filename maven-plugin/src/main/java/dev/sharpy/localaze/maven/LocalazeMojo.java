@@ -19,8 +19,12 @@ abstract class LocalazeMojo extends AbstractMojo {
     @Parameter(property = "localaze.releaseDirectory", defaultValue = "${project.basedir}/" + BuildActions.RELEASE_DIRECTORY)
     File releaseDirectory;
 
-    /** The release pull fetches, and generation online uses. Omitted means the environment's live release. */
-    @Parameter(property = "localaze.version")
+    /**
+     * The release pull fetches, and generation online uses. Omitted means the environment's live release.
+     * On the command line it is {@code -Dlocalaze.release}: {@code localaze.version} is what a project
+     * names the SDK's own version, and would be read as a release.
+     */
+    @Parameter(property = "localaze.release")
     String version;
 
     /** The platform's URL. */

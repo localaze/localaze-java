@@ -10,13 +10,15 @@
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>17</maven.compiler.release>
+    <!-- What a project calls the SDK's version. Pull must not read it as the release to fetch. -->
+    <localaze.version>@project.version@</localaze.version>
   </properties>
 
   <dependencies>
     <dependency>
       <groupId>com.localaze</groupId>
       <artifactId>localaze-java</artifactId>
-      <version>@project.version@</version>
+      <version>${localaze.version}</version>
     </dependency>
   </dependencies>
 
@@ -25,7 +27,7 @@
       <plugin>
         <groupId>com.localaze</groupId>
         <artifactId>localaze-maven-plugin</artifactId>
-        <version>@project.version@</version>
+        <version>${localaze.version}</version>
         <executions>
           <execution>
             <goals><goal>generate</goal></goals>

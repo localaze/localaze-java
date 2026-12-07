@@ -6,11 +6,16 @@ def fixtures = new File(fixtureRelease)
 def server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0)
 server.createContext("/") { exchange ->
     def path = exchange.requestURI.path
+    def pinned = (exchange.requestURI.query ?: "").split("&").find { it.startsWith("version=") }
     int status = 200
     String body
     if (exchange.requestHeaders.getFirst("X-Localaze-Key") != "good-key") {
         status = 401
         body = '{"detail":"A valid key is required."}'
+    } else if (pinned != null && pinned != "version=1.0.0") {
+        // As the real server answers a release it does not have.
+        status = 404
+        body = '{"detail":"No release ' + pinned.substring(8) + '."}'
     } else if (path.endsWith("/manifest")) {
         body = new File(fixtures, "manifest.json").getText("UTF-8")
     } else {
