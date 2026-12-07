@@ -1,0 +1,20 @@
+{
+  "properties": [
+    {
+      "name": "management.health.localaze.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Whether to enable the Localaze health indicator. It never reports DOWN and is in neither the liveness nor the readiness group.",
+      "defaultValue": true
+    }
+  ],
+  "hints": [
+    {
+      "name": "localaze.policy",
+      "values": [
+        { "value": "minor-and-patch", "description": "Take minor and patch releases without a redeploy. The default." },
+        { "value": "patch-only", "description": "Take patch releases only: reworded text, never a new key." },
+        { "value": "none", "description": "Never take an update; serve the text the service was built with." }
+      ]
+    }
+  ]
+}

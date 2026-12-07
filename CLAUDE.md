@@ -49,12 +49,18 @@ localaze-java/
 │       ├── main/java/dev/sharpy/localaze/server/     GeneratorSupport only: see below
 │       └── test/java/dev/sharpy/localaze/golden/     the golden file, compiled and rendered against core
 ├── gradle-plugin/             com.localaze:localaze-gradle-plugin, plugin id com.localaze (LZ-115); TestKit tests
-└── maven-plugin/              com.localaze:localaze-maven-plugin (LZ-115): a Maven build of its own, see below
-    ├── pom.xml, mvnw          Maven 3.9.16 through the wrapper
-    └── src/it/                invoker sample projects, each run by a real Maven
+├── maven-plugin/              com.localaze:localaze-maven-plugin (LZ-115): a Maven build of its own, see below
+│   ├── pom.xml, mvnw          Maven 3.9.16 through the wrapper
+│   └── src/it/                invoker sample projects, each run by a real Maven
+└── spring-boot-starter/       com.localaze:localaze-spring-boot-starter (LZ-116, LZ-117)
+    └── src/
+        ├── main/java/dev/sharpy/localaze/spring/   everything, compiled against Boot 3
+        ├── boot4/java/…                            the health indicator, whose package Boot 4 moved
+        ├── test/java/com/example/app/              a sample service; run on Boot 3 (test) and Boot 4 (testBoot4)
+        └── testBoot3/, testBoot4/                  the @WebMvcTest slice, whose annotation Boot 4 moved
 ```
 
-To come: `spring-boot-starter/` (LZ-116, LZ-117), `examples/` (LZ-118).
+To come: `examples/` (LZ-118).
 
 ## The generator
 
@@ -74,6 +80,17 @@ The Maven plugin is built by Maven, because its descriptor and its invoker tests
 
 The golden file is `generator/src/test/java/dev/sharpy/localaze/golden/Localaze.java`. `UPDATE_GOLDEN=1 ./gradlew :generator:test` rewrites it; review the diff like any other change.
 
+## The Spring Boot starter
+
+One jar for Boot 3 and Boot 4. Everything is compiled against the newest Boot 3 except the health indicator, which Boot 4 moved to another package; it has a source set of its own compiled against Boot 4, and each line's copy is switched on by the class only that line has. `test` runs the shared tests on the newest Boot 3, `testBoot4` on the newest Boot 4; both are part of `check`. When a newer Boot line appears, raise `boot3`/`boot4` in `spring-boot-starter/build.gradle.kts` and run both.
+
+- **Spring is `compileOnly`.** The service brings its own Boot, so the published POM lists the runtime and nothing else; `verifyPom` fails the build otherwise. No Jackson (Boot 3 and 4 ship different majors), no Kotlin, no HTTP client.
+- **Nothing reaches the network before `ApplicationReadyEvent`.** The runtime is created during start-up from the bundled catalogs; `start()` is called when the application is ready.
+- **The generated type's bean is made by a static factory method named in the bean definition**, not an instance supplier, so ahead-of-time processing for a native image can write it as code. `PackagingTest` runs AOT processing to prove it.
+- **The language chain is one object, `RequestLanguage`**, which is both the runtime's `LocalazeLocaleContext` and, through `LocalazeLocaleResolver`, Spring MVC's locale resolver when the service has none. Sources are walked with `findLocale`, which matches or says none, so a later source such as a database lookup is never asked needlessly.
+- **Under Spring's test support refresh is off** (`LocalazeTestSupport`, registered in `spring.factories`), unless the test's own properties set `localaze.refresh`.
+- Endpoint JSON differs in member order between Boot 3 (Jackson 2) and Boot 4 (Jackson 3); tests read it with `Json`, never by position.
+
 ## Building
 
 ```
@@ -90,3 +107,4 @@ Everything in `contract/CLAUDE.md`, and:
 - Never call a Java API newer than 17 (the build refuses, so do not work around it)
 - Never let a public method throw, block on the network, or take a lock a render waits for
 - Never put Spring types in `core/`; they belong in the starter
+- Never add an `implementation` or `api` dependency to the starter besides `core/`

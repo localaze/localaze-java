@@ -2,7 +2,7 @@
 
 Type-safe translations for Java backend services, from [Localaze](https://localaze.com).
 
-**In development, not yet released.** The runtime is in `core/`, the generator in `generator/`, and the build plugins in `gradle-plugin/` and `maven-plugin/`; the Spring Boot starter follows. The documentation, examples and showcase arrive with them (LZ-118).
+**In development, not yet released.** The runtime is in `core/`, the generator in `generator/`, the build plugins in `gradle-plugin/` and `maven-plugin/`, and the Spring Boot starter in `spring-boot-starter/`. The documentation, examples and showcase follow (LZ-118).
 
 - Java 17 or later; Spring Boot 3.x and 4.x; Spring MVC
 - No runtime dependencies in the core

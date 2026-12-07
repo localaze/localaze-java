@@ -1,0 +1,4 @@
+dev.sharpy.localaze.spring.LocalazeAutoConfiguration
+dev.sharpy.localaze.spring.LocalazeWebMvcAutoConfiguration
+dev.sharpy.localaze.spring.LocalazeHealthAutoConfiguration
+dev.sharpy.localaze.spring.LocalazeBoot4HealthAutoConfiguration
