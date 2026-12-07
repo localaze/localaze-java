@@ -38,6 +38,12 @@ claude mcp add --transport http localaze <your link>
   <img src="https://raw.githubusercontent.com/localaze/localaze-contract/main/assets/ai-setup.gif" alt="An AI assistant connected over MCP creates a project, adds German and Spanish, creates six keys, translates and confirms them, and releases, while the Localaze web app fills up beside it" width="880">
 </p>
 
+**Your compiler checks translations.** Generation fails while a translation is missing, and a mistake in a call site is a compile error, not a wrong response. The recording shows TypeScript; Java and Kotlin refuse the same mistakes.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/localaze/localaze-contract/main/assets/type-safety.gif" alt="The generator refuses a release with two missing translations, then succeeds; calling a plural accessor without its count, and misspelling an accessor, are compile errors" width="880">
+</p>
+
 ## Why
 
 **A plural cannot be called without its count.** Every message becomes a method, so the compiler checks each call site:
