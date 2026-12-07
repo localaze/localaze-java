@@ -33,3 +33,11 @@ tasks.withType<Test>().configureEach {
     systemProperty("localaze.repository", rootProject.layout.buildDirectory.dir("m2").get().asFile.absolutePath)
     systemProperty("localaze.version", project.version.toString())
 }
+
+// java-gradle-plugin publishes under the project's name; the plugin's artifact is
+// localaze-gradle-plugin, which the marker com.localaze.gradle.plugin then names.
+extensions.configure<PublishingExtension> {
+    publications.withType<MavenPublication>().configureEach {
+        if (name == "pluginMaven") artifactId = "localaze-gradle-plugin"
+    }
+}
