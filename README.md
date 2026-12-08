@@ -28,6 +28,12 @@ Typed translations for Java and Kotlin backend services. They are generated from
 
 The recording above is [`examples/maven-service`](examples/maven-service/), running against the contract's [stub read API](contract/stub-server/). [`examples/gradle-service`](examples/gradle-service/) is the same service in Kotlin on Spring Boot 4. [`examples/run-against-stub.sh`](examples/run-against-stub.sh) builds both, runs them and checks every answer.
 
+**A breaking change can't break a running service.** A wording fix reaches the service with no redeploy. A release that gives a message another parameter is a major: the running service refuses it and keeps answering, and pulling it makes the compiler point at every call site to change. Recorded with the published 0.4.0 starter and Maven plugin against a local copy of a real project's releases.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/localaze/localaze-contract/main/assets/java-update.gif" alt="A Spring Boot service built with Localaze 0.4.0. Release 1.0.1 rewords checkout.cta, and the running service answers with the new text, with no redeploy. Release 2.0.0 gives order.ready a third parameter, counter: the platform marks it major, and the service refuses it and keeps answering. Pulling 2.0.0 makes the call site a javac error until the third argument is passed, and the rebuilt service answers: Sam, your flat white is ready at counter 3" width="880">
+</p>
+
 **Let your AI assistant set it up.** Localaze is an MCP server. Connect Claude Code, Claude, Cursor, VS Code or ChatGPT with your own sign-in and ask it to localise your service. It creates the project and the keys, writes every plural form each language needs, releases, and hands you a key for this SDK. Your link is in Localaze under *Workspace → Connect your AI*.
 
 ```sh
@@ -36,6 +42,12 @@ claude mcp add --transport http localaze <your link>
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/localaze/localaze-contract/main/assets/ai-setup.gif" alt="An AI assistant connected over MCP creates a project, adds German and Spanish, creates six keys, translates and confirms them, and releases, while the Localaze web app fills up beside it" width="880">
+</p>
+
+**Fix a word in Localaze, and every app and service updates.** Edit it, confirm it and release: services and installed apps take the new wording on their next check. The recording shows the web app beside a page built with the web SDK.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/localaze/localaze-contract/main/assets/over-the-air.gif" alt="A wording fix in the Localaze web app: edited, confirmed and released, and an installed app built with the SDK shows the new text moments later" width="880">
 </p>
 
 **Your compiler checks translations.** Generation fails while a translation is missing, and a mistake in a call site is a compile error, not a wrong response. The recording shows TypeScript; Java and Kotlin refuse the same mistakes.
